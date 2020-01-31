@@ -1,5 +1,3 @@
-***
-
 The author of this wiki (@123jimin) **does not claim any ownership or leading role of projects** (except VOLTEdit) mentioned in this project.
 
 _Sound Voltex_ (SDVX for short) is a game owned and developed by KONAMI.
