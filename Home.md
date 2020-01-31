@@ -6,4 +6,4 @@ This wiki contains documents on following topics:
 * On various SDVX-related formats
 
 ## In other languages
-* 한국어
+* [[한국어|Home.ko]]
