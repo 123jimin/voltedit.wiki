@@ -61,7 +61,71 @@ KSH 포맷은 오래 전 k-shoot mania가 처음 개발될 때부터 사용된 �
 즉, KSON 포맷 문서의 한국어 해설서라고 보면 됩니다.
 
 ### 개요
+KSON은 다음과 같은 이유로 JSON을 기반으로 한 포맷을 사용합니다.
+* 크기가 작음
+* 별도 프로그램 없이 사람 손으로 편집 가능
+* BMSON같은 선례가 존재함
+
+실제로 KSON은 처음엔 BMSON와 많이 비슷한 형태였으나, 논의가 진행되고 시간이 지나면서 세부적인 구조는 많이 달라졌습니다. 
+
+### 메인 구조
+KSON 파일은 하나의 JSON dictionary로, 다음과 같이 구성되어 있습니다.
+```
+dictionary kson {
+    string        version;     // kson 버전
+    MetaInfo      meta;        // meta data, e.g. title, artist, ...
+    BeatInfo      beat;        // beat-related data, e.g. bpm, time signature, ...
+    GaugeInfo?    gauge;       // gauge-related data
+    NoteInfo?     note;        // notes on each lane
+    AudioInfo?    audio;       // audio-related data
+    CameraInfo?   camera;      // camera-related data
+    BgInfo?       bg;          // background-related data
+    ClientList?   impl;        // implementation-dependent options for each client
+}
+```
+
+* `version`은 `"1.0.0"`과 같은 시맨틱 버전을 사용합니다.
+    * 현재 버전은 정해지지 않았으나, 스펙이 갱신되면 `"0.1.0"`이 될 예정입니다.
+
+`MetaInfo meta;`는 dictionary에 key가 `meta`이고, value가 `MetaInfo` 타입의 객체인 필드가 존재해야 된다는 것을 뜻하며,
+`BgInfo? bg;`는 해당 필드가 존재하지 않아도 된다는 것을 뜻합니다.
+
+즉, 제일 간단한 `.kson` 채보는 다음과 같습니다.
+`beat.bpm`에 빈 배열이 오면 곤란하기 때문에, 임의로 항목 하나를 넣었습니다.
+```
+{
+  "version": "",
+  "meta": {"title":"", "artist": "", "chart_author": "", "difficulty": {"idx": 0}, "level": 1},
+  "beat": {"bpm": [{"y":0,"v":1}]}
+}
+```
+
+JSON은 위와 같이 따옴표를 적지 않으면 틀리게 되지만, 간단하게 표현하기 위해 앞으로 key값의 따옴표는 생략하겠습니다.
+
+### 자주 쓰이는 데이터
+`Interval`은 다음과 같이 정의됩니다.
+```
+dictionary Interval {
+    unsigned long y;     // 위치 (펄스값)
+    unsigned long l = 0; // 길이 (펄스값)
+}
+```
+
+여기서 "펄스값"은, 채보 상의 위치를 지정해주는 음이 아닌 정수값입니다.
+이 값에 대해서는 아래 "박자" 단락에서 설명하겠습니다.
+
+`ByPulse<T>`는 다음과 같이 정의됩니다.
+```
+dictionary ByPulse<T> {
+    unsigned long y; // 위치 (펄스값)
+    T? v;
+}
+```
+
+이것은, 해당 타입의 객체가 `{y: 펄스값, v: x}`와 같은 형식을 띄며, `x`의 타입이 `T`여야 된다는 뜻입니다.
+
 ### 메타데이터
+### 박자
 ### 노트 및 레이저
 ### 카메라
 ### 레이어
