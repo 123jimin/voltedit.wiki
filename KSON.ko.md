@@ -18,6 +18,7 @@ KSH 포맷은 오래 전 k-shoot mania가 처음 개발될 때부터 사용된 �
 * **32분박 이하의 대각선 노브를 구현할 수 없습니다.**
     * 32분박 이하 대각선 노브는 직각 노브로 인식이 됩니다.
 * **192분박 및 그 약수 분박만이 지원됩니다.**
+    * 5분박 및 7분박은 구현할 수 없습니다. (BPM을 늘리는 꼼수를 쓰지 않는 이상)
 * **연출 기능이 빈약합니다.**
     * 일부 채보는 버그를 이용한 연출을 사용합니다.
 
@@ -69,7 +70,7 @@ KSON은 다음과 같은 이유로 JSON을 기반으로 한 포맷을 사용합�
 실제로 KSON은 처음엔 BMSON와 많이 비슷한 형태였으나, 논의가 진행되고 시간이 지나면서 세부적인 구조는 많이 달라졌습니다. 
 
 ### 메인 구조
-KSON 파일은 하나의 JSON dictionary로, 다음과 같이 구성되어 있습니다.
+KSON 파일은 하나의 JSON dictionary로, 다음과 같이 하나의 kson 타입 오브젝트로 구성되어 있습니다.
 ```
 dictionary kson {
     string        version;     // kson 버전
@@ -103,7 +104,12 @@ dictionary kson {
 JSON은 위와 같이 key값에 따옴표를 적어줘야 하고, 적지 않으면 올바르지 않습니다.
 하지만, JSON 오브젝트를 간단하게 표시하기 위해 앞으로 key값의 따옴표는 생략하겠습니다.
 
-### 자주 쓰이는 데이터
+#### 기본값에 대해
+* `int foo;`는 `foo`가 존재해야 되는 값이라는 의미입니다.
+* `int? foo;`는 `foo`가 존재하지 않아도 된다는 의미입니다.
+* `int foo=42;`는 `foo`가 존재해야 되지만, 값을 지정하지 않거나 `null`로 지정하면 기본값 `42`로 자동 지정된다는 것을 의미합니다.
+
+#### 자주 쓰이는 데이터
 채보 상의 특정 지점 또는 구간을 나타내는 `Interval`은 다음과 같이 정의됩니다.
 ```
 dictionary Interval {
@@ -125,7 +131,52 @@ dictionary ByPulse<T> {
 
 이것은, 해당 타입의 객체가 `{y: 펄스값, v: x}`와 같은 형식을 띄며, `x`의 타입이 `T`여야 된다는 뜻입니다.
 
+#### KSH 호환 데이터
+KSH로 나타낼 수 있는 정보 등 일부는 여러 이유로 인해 KSON으로 나타내지 못합니다.
+* 곡 및 작곡가 이름을 이미지로 표현할 수 있게하는 `title_img` 및 `artist_img`
+    * SDVX 구동기 및 스킨에 따라 해당 기능을 구현할 수 없는 경우가 존재
+* 직각 레이저에 따라 이펙트 음량을 조정할 지 여부를 나타내는 `chokkakuautovol`
+    * KSON으로는 다른 방식으로 표현 가능하기 때문에 불필요
+* `m`을 통해 레이저 및 FX 이펙트 음원 지정
+    * k-shoot mania에서 레이저 및 FX 이펙트를 직접 구현 가능하게 됨에 따라 불필요해짐
+
+
 ### 메타데이터
+`MetaInfo` 타입은 다음과 같이 정의됩니다.
+
+```
+dictionary MetaInfo {
+    string          title;                 // 곡의 제목입니다.
+    string?         title_translit;        // 곡의 제목을 로마자로 표시한 것입니다.
+    string?         subtitle;              // CD 제목이나 음악 장르같은, 부제목입니다.
+    string          artist;                // 곡의 작곡가입니다.
+    string?         artist_translit;       // 곡의 작곡가를 로마자로 표시한 것입니다.
+    string          chart_author;          // 채보 제작자입니다.
+    DifficultyInfo  difficulty;            // 곡의 난이도입니다.
+    unsigned int    level;                 // 1과 20 사이의 곡의 레벨을 나타냅니다.
+    string?         disp_bpm;              // 선곡 화면에서 표시할 곡의 BPM입니다. (0-9, "-", "."만 사용 가능)
+                                           // 지정되지 않았다면, `beat.bpm`의 첫 번째 값이 사용됩니다.
+    double?         std_bpm;               // 하이스피드의 기준이 되는 곡의 BPM이며, 최저 BPM과 최고 BPM 사이의 값이여야 합니다.
+    string?         jacket_filename;       // 자켓의 파일 이름입니다.
+    string?         jacket_author;         // 자켓 아티스트의 이름입니다.
+    string?         information;           // 선곡 화면에서 보여질 곡의 정보입니다.
+    string?         lang;                  // 곡의 제목 및 작곡가 이름의 언어를 나타냅니다.
+    LegacyMetaInfo? legacy;                // KSH에서 KSON으로 변환한 채보에 대해, KSH 전용 메타데이터를 저장합니다.
+    string?         ksh_version;           // KSH에서 KSON으로 변환한 채보에 대해, KSH 버전을 저장합니다.
+}
+```
+
+#### 난이도 
+```
+dictionary DifficultyInfo {
+    string?        name;        // 난이도의 이름입니다.
+    string?        short_name;  // 난이도 이름의 줄임말입니다.
+    unsigned char  idx;         // 난이도의 인덱스입니다.
+}
+```
+
+#### KSH 호환 데이터
+
 ### 박자
 ### 노트 및 레이저
 ### 카메라
